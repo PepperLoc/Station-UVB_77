@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+// Copyright Epic Games, Inc. All Rights Reserved.
 
 #pragma once
 
@@ -9,13 +9,14 @@
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInteractSignature, AActor*, Interactor);
 
 /**
- * Drop on any actor to make it interactable.
- * Acts as both proximity volume and interaction config.
+ * Put one of these on anything the player can use with E (a pump nozzle, a button).
  *
- * The InteractionTag controls which input action triggers it:
- *   "Default"   -> player presses E (IA_Interact)
- *   "Secondary" -> player presses F (IA_FillUp)
- * Add more tags + corresponding input actions as needed.
+ * It is a small invisible sphere that blocks only the "Interaction" trace channel, so the
+ * player's look-at trace hits exactly this component and nothing else. Size and place it
+ * over the thing the player should look at. Two of them side by side (ANOMALY / NO ANOMALY)
+ * are told apart by where the crosshair is, not by distance.
+ *
+ * HoldDuration > 0 makes it a hold-to-use interaction (the HUD shows a progress bar).
  */
 UCLASS(ClassGroup = (Interaction), meta = (BlueprintSpawnableComponent))
 class MYPROJECT_API UInteractableComponent : public USphereComponent
@@ -25,19 +26,19 @@ class MYPROJECT_API UInteractableComponent : public USphereComponent
 public:
 	UInteractableComponent();
 
-	/** Tag drives which input action triggers it. */
+	/** Shown under the crosshair while the player looks at this, e.g. "Hold E to fuel the machine". */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction")
-	FName InteractionTag = TEXT("Default");
+	FText PromptText = NSLOCTEXT("Station", "DefaultPrompt", "Press E");
 
-	/** Shown by the prompt UI when the player is in range. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction")
-	FText PromptText = FText::FromString(TEXT("Interact"));
+	/** Seconds E must be held. 0 = fires on press. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction", meta = (ClampMin = "0.0", Units = "s"))
+	float HoldDuration = 0.f;
 
-	/** Whether the interaction is usable when BeginPlay fires. */
+	/** Whether the interaction is usable when the round starts. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction")
 	bool bStartAvailable = true;
 
-	/** Bind in BP to react to the interaction. */
+	/** Fired when the interaction completes. Interactor is the player's pawn (or controller if it has none). */
 	UPROPERTY(BlueprintAssignable, Category = "Interaction")
 	FOnInteractSignature OnInteract;
 
@@ -47,8 +48,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Interaction")
 	bool IsAvailable() const { return bAvailable; }
 
-	/** Called by the player's InteractorComponent. */
-	void TryInteract(AActor* Interactor);
+	/** Called by UInteractorComponent. Returns true if OnInteract was broadcast. */
+	bool TryInteract(AActor* Interactor);
 
 protected:
 	virtual void BeginPlay() override;

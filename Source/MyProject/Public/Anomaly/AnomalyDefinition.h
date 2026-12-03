@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+// Copyright Epic Games, Inc. All Rights Reserved.
 
 #pragma once
 
@@ -7,15 +7,14 @@
 #include "AnomalyDefinition.generated.h"
 
 /**
- * One "thing that can go wrong" entry. Designers create one Data Asset per
- * anomaly. The "No Anomaly" entry is just a definition with bIsNullAnomaly
- * set true — when picked, no actor is activated and the round is safe.
+ * One "thing that can be wrong", as a data asset (DA_Anomaly_*). The "no anomaly"
+ * entry is a definition with bIsNullAnomaly = true.
  *
- * Adding a new anomaly:
- *   1. Build the BP_Anomaly_* actor (extends AAnomalyBase).
- *   2. Create one of these data assets, set AnomalyId to match, set Weight.
- *   3. Add the asset to DA_AnomalyConfig.Definitions.
- * No code change required.
+ * Adding an anomaly:
+ *   1. Create a DA_Anomaly_* data asset of this class and set its Weight.
+ *   2. Add it to DA_AnomalyConfig > Definitions.
+ *   3. Place an anomaly actor in the level (one of the Anomaly_* C++ types, or a BP
+ *      child of AnomalyBase) and set its Definition to the new asset.
  */
 UCLASS(BlueprintType)
 class MYPROJECT_API UAnomalyDefinition : public UPrimaryDataAsset
@@ -23,18 +22,21 @@ class MYPROJECT_API UAnomalyDefinition : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
-	/** Must match the AnomalyId on the corresponding actor in the level. */
+	/**
+	 * Legacy name match. Prefer setting Definition on the actor instead; this is only
+	 * used for actors that leave Definition empty (e.g. BP_Anomaly_MissingProp today).
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anomaly")
 	FName AnomalyId;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anomaly")
 	FText DisplayName;
 
-	/** Higher = picked more often. 1.0 is the baseline. */
+	/** Higher = picked more often. 0 = never picked. 1 is the baseline. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anomaly", meta = (ClampMin = "0.0"))
 	float Weight = 1.0f;
 
-	/** True for the "nothing is wrong" entry. Guarantees a safe round when picked. */
+	/** True for the "nothing is wrong" entry. No actor is activated when it is picked. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anomaly")
 	bool bIsNullAnomaly = false;
 };
