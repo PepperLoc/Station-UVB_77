@@ -15,9 +15,9 @@ class UMenuGameUserSettings;
  * (presentation only). Event-driven via multicast delegates — widgets bind
  * to OnNavigation events rather than casting up the tree.
  *
- * Registered via Config/DefaultEngine.ini:
+ * Used through its Blueprint child BP_MenuGameInstance, registered in Config/DefaultEngine.ini:
  *   [/Script/EngineSettings.GameMapsSettings]
- *   GameInstanceClass=/Script/MyProject.MenuGameInstance
+ *   GameInstanceClass=/Game/BP_MenuGameInstance.BP_MenuGameInstance_C
  */
 
 /** Fired when the active menu view should change. Widgets listen and swap. */
@@ -83,9 +83,11 @@ public:
 
 	// UGameInstance overrides
 	virtual void Init() override;
-	virtual void Shutdown() override;
 
 protected:
+	/** Score and anomaly history back to a fresh run. */
+	void ResetRun();
+
 	/** Load persisted settings and push them into the engine at startup. */
 	void LoadAndApplySettingsOnStartup();
 };

@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+// Copyright Epic Games, Inc. All Rights Reserved.
 
 #pragma once
 
@@ -9,12 +9,9 @@
 class UAnomalyDefinition;
 
 /**
- * The single config asset that lists every anomaly the game knows about.
- *
- * Workflow:
- *   1. Create one DA_AnomalyConfig in Content/Anomalies/.
- *   2. Reference it from BP_LoopGameMode.AnomalyConfig.
- *   3. Add new anomalies by editing this list — no code change needed.
+ * The list of every anomaly the game can roll (DA_AnomalyConfig), referenced from
+ * BP_LoopGameMode > AnomalyConfig. The chance of a clean loop is the "None" entry's
+ * weight divided by the total weight of entries that can actually be shown.
  */
 UCLASS(BlueprintType)
 class MYPROJECT_API UAnomalyConfig : public UPrimaryDataAsset

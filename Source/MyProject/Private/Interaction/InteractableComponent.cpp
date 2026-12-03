@@ -1,17 +1,26 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+// Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Interaction/InteractableComponent.h"
+#include "Interaction/StationCollision.h"
 
 UInteractableComponent::UInteractableComponent()
 {
-	// Default proximity = 150 uu. Designers can override per-instance.
-	InitSphereRadius(150.f);
-
-	// Overlap-only; should never block movement or trace.
-	SetCollisionProfileName(TEXT("OverlapAllDynamic"));
-	SetGenerateOverlapEvents(true);
-
 	PrimaryComponentTick.bCanEverTick = false;
+
+	// Button-sized by default; scale per instance.
+	InitSphereRadius(20.f);
+
+	// Query-only, and only the Interaction trace channel. It never blocks movement,
+	// the camera, Visibility traces or projectiles, and generates no overlaps.
+	SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	SetCollisionObjectType(ECC_WorldDynamic);
+	SetCollisionResponseToAllChannels(ECR_Ignore);
+	SetCollisionResponseToChannel(StationCollision::Interaction, ECR_Block);
+	SetGenerateOverlapEvents(false);
+	SetCanEverAffectNavigation(false);
+	CanCharacterStepUpOn = ECB_No;
+	bHiddenInGame = true;
+	ShapeColor = FColor(80, 200, 255);
 }
 
 void UInteractableComponent::BeginPlay()
@@ -25,10 +34,12 @@ void UInteractableComponent::SetAvailable(bool bInAvailable)
 	bAvailable = bInAvailable;
 }
 
-void UInteractableComponent::TryInteract(AActor* Interactor)
+bool UInteractableComponent::TryInteract(AActor* Interactor)
 {
-	if (bAvailable)
+	if (!bAvailable)
 	{
-		OnInteract.Broadcast(Interactor);
+		return false;
 	}
+	OnInteract.Broadcast(Interactor);
+	return true;
 }

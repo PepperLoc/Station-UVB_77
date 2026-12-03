@@ -2,6 +2,8 @@
 
 #include "MenuGameInstance.h"
 #include "MenuGameUserSettings.h"
+#include "Game/LoopRunSubsystem.h"
+#include "MyProject.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Engine/Engine.h"
@@ -33,11 +35,6 @@ void UMenuGameInstance::Init()
 	LoadAndApplySettingsOnStartup();
 }
 
-void UMenuGameInstance::Shutdown()
-{
-	Super::Shutdown();
-}
-
 void UMenuGameInstance::LoadAndApplySettingsOnStartup()
 {
 	if (UMenuGameUserSettings* Settings = GetMenuSettings())
@@ -61,9 +58,12 @@ void UMenuGameInstance::StartGame()
 	const FString LevelName = GameplayLevel.GetLongPackageName();
 	if (LevelName.IsEmpty())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("MenuGameInstance::StartGame — GameplayLevel is empty."));
+		UE_LOG(LogStation, Warning, TEXT("MenuGameInstance::StartGame: GameplayLevel is empty."));
 		return;
 	}
+
+	// A new run always starts at loop 0, whatever happened in the previous one.
+	ResetRun();
 
 	UGameplayStatics::OpenLevel(World, FName(*LevelName));
 }
@@ -79,9 +79,12 @@ void UMenuGameInstance::OpenMainMenuLevel()
 	const FString LevelName = MainMenuLevel.GetLongPackageName();
 	if (LevelName.IsEmpty())
 	{
-		UE_LOG(LogTemp, Warning, TEXT("MenuGameInstance::OpenMainMenuLevel — MainMenuLevel is empty."));
+		UE_LOG(LogStation, Warning, TEXT("MenuGameInstance::OpenMainMenuLevel: MainMenuLevel is empty."));
 		return;
 	}
+
+	// Leaving to the menu (pause menu or after a win) ends the run.
+	ResetRun();
 
 	UGameplayStatics::OpenLevel(World, FName(*LevelName));
 }
@@ -96,6 +99,14 @@ void UMenuGameInstance::QuitGame()
 
 	APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
 	UKismetSystemLibrary::QuitGame(World, PC, EQuitPreference::Quit, /*bIgnorePlatformRestrictions*/ false);
+}
+
+void UMenuGameInstance::ResetRun()
+{
+	if (ULoopRunSubsystem* Run = GetSubsystem<ULoopRunSubsystem>())
+	{
+		Run->ResetRun();
+	}
 }
 
 void UMenuGameInstance::RequestMenuView(EMenuView NewView)

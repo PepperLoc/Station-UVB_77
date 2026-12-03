@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+// Copyright Epic Games, Inc. All Rights Reserved.
 
 #pragma once
 
@@ -6,18 +6,11 @@
 #include "GameFramework/GameStateBase.h"
 #include "LoopGameState.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnGasStateChanged);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMachineFuelChanged, bool, bFuelled);
 
 /**
- * Per-round mutable state. Lives only for the current level instance and
- * is destroyed on level reload, which is correct — every round starts fresh.
- *
- * Holds the silent gas-validation state. The "good vs bad" determination
- * is made at the moment gas is collected:
- *   - Anomaly active when collected -> bGasIsBad = true.
- *   - No anomaly when collected     -> bGasIsBad = false.
- * The player has no on-screen indication of which they have until they try
- * to use the time machine.
+ * State of the current loop only. Destroyed and rebuilt by the level reload between
+ * loops, so every loop starts unfuelled and unanswered without any reset code.
  */
 UCLASS()
 class MYPROJECT_API ALoopGameState : public AGameStateBase
@@ -26,30 +19,22 @@ class MYPROJECT_API ALoopGameState : public AGameStateBase
 
 public:
 	UPROPERTY(BlueprintAssignable, Category = "Loop")
-	FOnGasStateChanged OnGasStateChanged;
+	FOnMachineFuelChanged OnMachineFuelChanged;
 
-	UFUNCTION(BlueprintPure, Category = "Loop")  bool HasGas() const { return bHasGas; }
-	UFUNCTION(BlueprintPure, Category = "Loop")  bool IsGasBad() const { return bGasIsBad; }
-	UFUNCTION(BlueprintPure, Category = "Loop")  bool IsMachineFilled() const { return bMachineFilled; }
-
-	/** Called by the fuel pump on successful interaction. */
-	UFUNCTION(BlueprintCallable, Category = "Loop")
-	void GrantGas(bool bAnomalyActiveAtCollection);
-
-	/** Called by the time machine when the player presses F on FillUp. */
-	UFUNCTION(BlueprintCallable, Category = "Loop")
-	void FillMachine();
-
-	/**
-	 * Returns true if pressing Activate Time Machine should succeed.
-	 *  - Anomaly active: correct = no gas collected (avoided the bait).
-	 *  - No anomaly:     correct = collected good gas AND filled the machine.
-	 */
 	UFUNCTION(BlueprintPure, Category = "Loop")
-	bool EvaluateActivation(bool bAnomalyActive) const;
+	bool IsMachineFuelled() const { return bMachineFuelled; }
+
+	/** Called by AFuelPump when the hold-to-fuel completes. */
+	UFUNCTION(BlueprintCallable, Category = "Loop")
+	void SetMachineFuelled(bool bFuelled);
+
+	/** True once an answer was accepted this loop; further presses are ignored. */
+	UFUNCTION(BlueprintPure, Category = "Loop")
+	bool IsRoundResolved() const { return bRoundResolved; }
+
+	void MarkRoundResolved() { bRoundResolved = true; }
 
 private:
-	bool bHasGas = false;
-	bool bGasIsBad = false;
-	bool bMachineFilled = false;
+	bool bMachineFuelled = false;
+	bool bRoundResolved = false;
 };
